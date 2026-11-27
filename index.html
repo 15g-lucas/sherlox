@@ -44,6 +44,7 @@
 
   .stage {
     position: relative;
+    z-index: 1;
     width: calc(var(--u) * 100);
     height: calc(var(--u) * 56.25);
     padding: calc(var(--u) * 4.2) calc(var(--u) * 5);
@@ -69,7 +70,55 @@
   .logo .red { fill: var(--red); }
   .date { font-size: calc(var(--u) * 1.5); color: var(--muted); }
 
-  .hero { align-self: center; position: relative; }
+  .hero {
+    align-self: center;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: calc(var(--u) * 4);
+  }
+  .ready {
+    overflow: hidden;
+    padding: 0.12em calc(var(--u) * 0.5) 0.04em;
+    font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    font-weight: 900;
+    font-size: calc(var(--u) * 11);
+    line-height: 0.82;
+    white-space: nowrap;
+    display: flex;
+  }
+  .ready .ch {
+    display: inline-block;
+    transform: translateY(115%);
+    opacity: 0;
+    animation: rise 4.5s cubic-bezier(.2,.9,.25,1) infinite;
+    animation-delay: calc(var(--i) * 70ms);
+  }
+  .ready .sp { width: 0.22em; }
+  .ready .q {
+    color: var(--red);
+    transform-origin: 50% 85%;
+    animation-name: rise-q;
+  }
+  @keyframes rise {
+    0%   { transform: translateY(115%) skewY(8deg); opacity: 0; filter: blur(6px); }
+    13%  { transform: translateY(-7%) skewY(0); opacity: 1; filter: blur(0); }
+    19%  { transform: translateY(0); opacity: 1; }
+    64%  { transform: translateY(0); opacity: 1; filter: blur(0); }
+    78%  { transform: translateY(-115%) skewY(-6deg); opacity: 0; filter: blur(6px); }
+    100% { transform: translateY(-115%); opacity: 0; }
+  }
+  @keyframes rise-q {
+    0%   { transform: translateY(115%) rotate(25deg); opacity: 0; filter: blur(6px); }
+    14%  { transform: translateY(-10%) rotate(-12deg); opacity: 1; filter: blur(0); }
+    22%  { transform: translateY(0) rotate(6deg); }
+    28%  { transform: translateY(0) rotate(-3deg); }
+    34%  { transform: translateY(0) rotate(0); }
+    64%  { transform: translateY(0) rotate(0); opacity: 1; filter: blur(0); }
+    78%  { transform: translateY(-115%) rotate(-15deg); opacity: 0; filter: blur(6px); }
+    100% { transform: translateY(-115%); opacity: 0; }
+  }
   h1 {
     font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
     font-weight: 900;
@@ -146,14 +195,24 @@
   @keyframes bob { from { transform: translateY(calc(var(--u) * -0.4)); } to { transform: translateY(calc(var(--u) * 0.4)); } }
   @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
 
+  #snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     .num.tick { animation: none; }
     .sleigh, .sleigh-inner, .sleigh .spark { animation: none; }
+    .ready .ch { animation: none; transform: none; opacity: 1; filter: none; }
     .sleigh { transform: translateX(calc(var(--u) * 62)); }
   }
 </style>
 </head>
 <body>
+  <canvas id="snow" aria-hidden="true"></canvas>
   <div class="stage">
     <div class="top">
       <svg class="logo" viewBox="0 0 4064.26 953.93" role="img" aria-label="SHERLOX">
@@ -169,11 +228,12 @@
       <path class="red" d="M253.59,234.17v134.1c66,0,119.5,53.5,119.5,119.5s-53.5,119.5-119.5,119.5-119.5-53.5-119.5-119.5H0c0,134.51,104.73,244.54,237.1,253.05v14.35h-3.96c-10.77,0-19.58,8.81-19.58,19.58v159.59c0,10.770,8.81,19.58,19.58,19.58h40.92c10.77,0,19.58-8.81,19.58-19.58v-159.59c0-10.77-8.81-19.58-19.58-19.58h-3.96v-14.35c132.36-8.5,237.1-118.53,237.1-253.05s-113.54-253.59-253.59-253.59Z"/>
       <path class="red" d="M253.59,507.19v-134.1c-66,0-119.5-53.5-119.5-119.5s53.5-119.5,119.5-119.5,119.5,53.5,119.5,119.5h134.1C507.19,113.540,393.65,0,253.59,0S0,113.54,0,253.59s113.54,253.59,253.59,253.59Z"/>
     </svg>
-      <p class="date">Lundi 1<sup>er</sup> décembre 2026</p>
+      <p class="date">Mardi 1<sup>er</sup> décembre 2026</p>
     </div>
 
     <div class="hero">
       <h1>Euphorie</h1>
+      <p class="ready" aria-label="Prêt ?"><span class="ch" style="--i:0">P</span><span class="ch" style="--i:1">r</span><span class="ch" style="--i:2">ê</span><span class="ch" style="--i:3">t</span><span class="sp"></span><span class="ch q" style="--i:5">?</span></p>
     </div>
 
     <div class="countdown" role="timer" aria-live="off" aria-label="Temps restant avant le 1er décembre à minuit">
@@ -246,6 +306,67 @@
     var headerLogo = document.querySelector(".top .logo");
     var sleighLogo = document.getElementById("sleigh-logo");
     if (headerLogo && sleighLogo) sleighLogo.innerHTML = headerLogo.innerHTML;
+
+    (function snow() {
+      var canvas = document.getElementById("snow");
+      var ctx = canvas.getContext("2d");
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+      var dark = window.matchMedia("(prefers-color-scheme: dark)");
+      var flakes = [], w = 0, h = 0, dpr = 1, color = "#fff", raf;
+
+      function pickColor() {
+        var theme = document.documentElement.getAttribute("data-theme");
+        var isDark = theme ? theme === "dark" : dark.matches;
+        color = isDark ? "255,255,255" : "150,165,180";
+      }
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var count = Math.round(Math.min(110, (w * h) / 16000));
+        flakes = [];
+        for (var i = 0; i < count; i++) flakes.push(make(true));
+      }
+      function make(anywhere) {
+        var depth = Math.random();
+        return {
+          x: Math.random() * w,
+          y: anywhere ? Math.random() * h : -10,
+          r: 1 + depth * 2.6 * Math.max(1, w / 1600),
+          vy: 0.25 + depth * 0.9,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.004 + Math.random() * 0.01,
+          alpha: 0.25 + depth * 0.55
+        };
+      }
+      function frame() {
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < flakes.length; i++) {
+          var f = flakes[i];
+          f.sway += f.swaySpeed;
+          f.y += f.vy;
+          f.x += Math.sin(f.sway) * 0.35;
+          if (f.y > h + 10) flakes[i] = make(false);
+          ctx.beginPath();
+          ctx.fillStyle = "rgba(" + color + "," + f.alpha + ")";
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        raf = requestAnimationFrame(frame);
+      }
+      function start() {
+        cancelAnimationFrame(raf);
+        ctx.clearRect(0, 0, w, h);
+        if (!reduce.matches) frame();
+      }
+      pickColor(); resize(); start();
+      window.addEventListener("resize", resize);
+      if (dark.addEventListener) {
+        dark.addEventListener("change", pickColor);
+        reduce.addEventListener("change", start);
+      }
+    })();
 
     function toggleFs() {
       try {
