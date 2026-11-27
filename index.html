@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHERLOX Euphorie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f1f0; --ink: #1c0b0a; --muted: #6b5a58;
+    --line: rgba(28, 11, 10, 0.16); --red: #e10600; --glow: rgba(225, 6, 0, 0.10);
+    --u: min(1vw, 1.7778vh);
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #140605; --ink: #ffffff; --muted: #b49d9a;
+      --line: rgba(255, 255, 255, 0.16); --glow: rgba(225, 6, 0, 0.24);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #140605; --ink: #ffffff; --muted: #b49d9a;
+    --line: rgba(255, 255, 255, 0.16); --glow: rgba(225, 6, 0, 0.24);
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: inherit; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    cursor: default;
+  }
+  body.idle { cursor: none; }
+
+  .stage {
+    position: relative;
+    width: calc(var(--u) * 100);
+    height: calc(var(--u) * 56.25);
+    padding: calc(var(--u) * 4.2) calc(var(--u) * 5);
+    display: grid;
+    grid-template-rows: auto calc(var(--u) * 12) 1fr auto;
+    overflow: hidden;
+  }
+  .top { grid-row: 1; }
+  .hero { grid-row: 3; }
+  .countdown, .done { grid-row: 4; }
+  .stage::before {
+    content: "";
+    position: absolute;
+    right: calc(var(--u) * -18); bottom: calc(var(--u) * -30);
+    width: calc(var(--u) * 75); height: calc(var(--u) * 75);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow), transparent 62%);
+    pointer-events: none;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; position: relative; }
+  .logo { width: calc(var(--u) * 17); height: auto; display: block; }
+  .logo .ink { fill: var(--ink); }
+  .logo .red { fill: var(--red); }
+  .date { font-size: calc(var(--u) * 1.5); color: var(--muted); }
+
+  .hero { align-self: center; position: relative; }
+  h1 {
+    font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    font-weight: 900;
+    font-size: calc(var(--u) * 13);
+    line-height: 0.82;
+    color: var(--red);
+  }
+  .intro { margin-top: calc(var(--u) * 1.6); font-size: calc(var(--u) * 2); color: var(--muted); }
+  .intro strong { color: var(--ink); font-weight: 600; }
+
+  .countdown, .done {
+    position: relative;
+    border-top: calc(var(--u) * 0.12) solid var(--line);
+    padding-top: calc(var(--u) * 2.2);
+  }
+  .countdown { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .unit { display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); }
+  .num {
+    font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    font-weight: 800;
+    font-size: calc(var(--u) * 11);
+    line-height: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
+  .num.tick { animation: tick 380ms cubic-bezier(.2,.8,.2,1); }
+  @keyframes tick { from { opacity: .25; transform: translateY(-0.1em); } to { opacity: 1; transform: none; } }
+  .lbl { font-size: calc(var(--u) * 1.6); color: var(--muted); }
+  .unit.secs .num { color: var(--red); }
+
+  .done {
+    display: none;
+    font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+    font-weight: 900;
+    font-size: calc(var(--u) * 11);
+    line-height: 0.95;
+  }
+  body.is-live .countdown { display: none; }
+  body.is-live .done { display: block; }
+
+  .hint {
+    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    font: 500 13px/1 "Instrument Sans", system-ui, sans-serif;
+    color: var(--muted); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 14px; cursor: pointer; transition: opacity .4s;
+  }
+  .hint:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  body.idle .hint, body.fs .hint { opacity: 0; pointer-events: none; }
+
+  .sleigh {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: center;
+    justify-self: start;
+    position: relative;
+    width: calc(var(--u) * 24);
+    z-index: 2;
+    pointer-events: none;
+    transform: translateX(calc(var(--u) * -45));
+    animation: fly 26s linear infinite;
+  }
+  .sleigh-inner { animation: bob 1.4s ease-in-out infinite alternate; }
+  .sleigh svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sleigh .plaque-logo .ink { fill: #1c0b0a; }
+  .sleigh .plaque-logo .red { fill: #e10600; }
+  .sleigh .spark { animation: twinkle 0.9s ease-in-out infinite alternate; }
+  .sleigh .spark:nth-child(2n) { animation-delay: .3s; }
+  .sleigh .spark:nth-child(3n) { animation-delay: .6s; }
+  @keyframes fly {
+    0%   { transform: translateX(calc(var(--u) * -45)) rotate(-1deg); }
+    55%  { transform: translateX(calc(var(--u) * 115)) rotate(1deg); }
+    100% { transform: translateX(calc(var(--u) * 115)) rotate(1deg); }
+  }
+  @keyframes bob { from { transform: translateY(calc(var(--u) * -0.4)); } to { transform: translateY(calc(var(--u) * 0.4)); } }
+  @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .num.tick { animation: none; }
+    .sleigh, .sleigh-inner, .sleigh .spark { animation: none; }
+    .sleigh { transform: translateX(calc(var(--u) * 62)); }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top">
+      <svg class="logo" viewBox="0 0 4064.26 953.93" role="img" aria-label="SHERLOX">
+      <path class="ink" d="M2419.35,661.15l-159.98-217.96c44.4-37.790,72.58-94.07,72.58-156.95,0-113.78-92.24-206.02-206.02-206.02h-236.33v580.93h125.05V201.79h111.28c46.64,0,84.45,37.81,84.45,84.45,0,22.63-8.92,43.16-23.4,58.32-15.38,16.09-37.03,26.13-61.04,26.13h-39.65s0,0,0,0v121.57h54.53l123.95,168.9h154.58Z"/>
+      <rect class="ink" x="652.79" y="80.23" width="125.05" height="580.93"/>
+      <polygon class="ink" points="1040.08 80.23 1040.08 309.91 840.75 309.91 840.75 431.47 1040.08 431.47 1040.08 661.15 1165.13 661.15 1165.13 80.23 1040.08 80.23"/>
+      <rect class="ink" x="1520.06" y="309.91" width="188.03" height="121.57"/>
+      <polygon class="ink" points="1731.34 201.79 1731.34 80.23 1332.1 80.23 1332.1 661.15 1731.34 661.15 1731.34 539.59 1457.15 539.59 1457.15 201.79 1731.34 201.79"/>
+      <polygon class="ink" points="2637.32 539.59 2637.32 80.23 2512.27 80.23 2512.27 661.15 2825.34 661.15 2825.34 539.59 2637.32 539.59"/>
+      <path class="ink" d="M3187.68,80.23c-160.3,0-290.25,129.95-290.25,290.25,0,148.24,111.14,270.51,254.63,288.07v-123.52c-75.87-16.35-132.74-83.79-132.74-164.55,0-92.98,75.380-168.36,168.36-168.36,92.98,0,168.36,75.38,168.36,168.36,0,80.76-56.87,148.2-132.74,164.55v123.52c143.5-17.56,254.63-139.83,254.63-288.07,0-160.3-129.95-290.25-290.25-290.25Z"/>
+      <polygon class="ink" points="3632.47 80.23 3477.93 80.23 3691.11 370.7 3477.93 661.15 3632.51 661.15 3768.39 476 3904.28 661.15 4058.86 661.15 3632.47 80.23"/>
+      <polygon class="red" points="4058.86 80.23 3904.32 80.23 3813.19 204.38 3890.44 309.71 4058.86 80.23"/>
+      <path class="red" d="M253.59,234.17v134.1c66,0,119.5,53.5,119.5,119.5s-53.5,119.5-119.5,119.5-119.5-53.5-119.5-119.5H0c0,134.51,104.73,244.54,237.1,253.05v14.35h-3.96c-10.77,0-19.58,8.81-19.58,19.58v159.59c0,10.770,8.81,19.58,19.58,19.58h40.92c10.77,0,19.58-8.81,19.58-19.58v-159.59c0-10.77-8.81-19.58-19.58-19.58h-3.96v-14.35c132.36-8.5,237.1-118.53,237.1-253.05s-113.54-253.59-253.59-253.59Z"/>
+      <path class="red" d="M253.59,507.19v-134.1c-66,0-119.5-53.5-119.5-119.5s53.5-119.5,119.5-119.5,119.5,53.5,119.5,119.5h134.1C507.19,113.540,393.65,0,253.59,0S0,113.54,0,253.59s113.54,253.59,253.59,253.59Z"/>
+    </svg>
+      <p class="date">Lundi 1<sup>er</sup> décembre 2026</p>
+    </div>
+
+    <div class="hero">
+      <h1>Euphorie</h1>
+    </div>
+
+    <div class="countdown" role="timer" aria-live="off" aria-label="Temps restant avant le 1er décembre à minuit">
+      <div class="unit"><span class="num" id="d">--</span><span class="lbl">jours</span></div>
+      <div class="unit"><span class="num" id="h">--</span><span class="lbl">heures</span></div>
+      <div class="unit"><span class="num" id="m">--</span><span class="lbl">minutes</span></div>
+      <div class="unit secs"><span class="num" id="s">--</span><span class="lbl">secondes</span></div>
+    </div>
+    <p class="done" aria-live="polite">C’est parti.</p>
+
+    <div class="sleigh" aria-hidden="true">
+      <div class="sleigh-inner">
+        <svg viewBox="0 0 620 260" xmlns="http://www.w3.org/2000/svg">
+          <g fill="#f2c14e">
+            <circle class="spark" cx="-20" cy="150" r="6"/>
+            <circle class="spark" cx="-60" cy="175" r="4"/>
+            <circle class="spark" cx="-100" cy="140" r="5"/>
+            <circle class="spark" cx="-145" cy="170" r="3"/>
+            <circle class="spark" cx="-185" cy="150" r="4"/>
+            <circle class="spark" cx="-230" cy="165" r="2.5"/>
+          </g>
+          <rect x="175" y="22" width="70" height="62" rx="4" fill="#1f7a4d"/>
+          <rect x="204" y="22" width="12" height="62" fill="#f2c14e"/>
+          <path d="M210 22 C196 4 182 10 192 20 M210 22 C224 4 238 10 228 20" stroke="#f2c14e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <rect x="258" y="42" width="56" height="42" rx="4" fill="#f2c14e"/>
+          <rect x="258" y="58" width="56" height="10" fill="#e10600"/>
+          <rect x="325" y="30" width="48" height="54" rx="4" fill="#ffffff"/>
+          <rect x="344" y="30" width="10" height="54" fill="#e10600"/>
+          <path d="M90 200 L95 230 M470 200 L465 230" stroke="#f2c14e" stroke-width="10" stroke-linecap="round"/>
+          <path d="M55 232 L520 232 C565 232 590 212 592 185 C594 168 580 160 570 168" stroke="#f2c14e" stroke-width="11" fill="none" stroke-linecap="round"/>
+          <path d="M72 150 L72 70 C72 46 92 34 116 36 L140 38 L152 82 L470 82 C512 82 540 112 546 152 L550 178 C552 194 540 202 524 202 L120 202 C92 202 72 182 72 150 Z" fill="#e10600"/>
+          <path d="M546 152 C582 142 592 102 566 92 C550 86 543 102 554 108" stroke="#e10600" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <path d="M72 70 C72 46 92 34 116 36 L140 38" stroke="#f2c14e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <rect x="160" y="100" width="350" height="86" rx="14" fill="#ffffff"/>
+          <svg class="plaque-logo" id="sleigh-logo" x="178" y="110" width="314" height="74" viewBox="0 0 4064.26 953.93"></svg>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <button class="hint" type="button" id="fs">Plein écran (F)</button>
+
+<script>
+  (function () {
+    var target = new Date("2026-12-01T00:00:00+01:00").getTime();
+    var els = { d: document.getElementById("d"), h: document.getElementById("h"),
+                m: document.getElementById("m"), s: document.getElementById("s") };
+    var last = {}, timer, idleTimer;
+
+    function pad(n) { return n < 10 ? "0" + n : String(n); }
+    function set(key, value) {
+      if (last[key] === value) return;
+      last[key] = value;
+      var el = els[key];
+      el.textContent = value;
+      el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick");
+    }
+    function update() {
+      var diff = target - Date.now();
+      if (diff <= 0) { document.body.classList.add("is-live"); clearInterval(timer); return; }
+      var total = Math.floor(diff / 1000);
+      set("d", pad(Math.floor(total / 86400)));
+      set("h", pad(Math.floor((total % 86400) / 3600)));
+      set("m", pad(Math.floor((total % 3600) / 60)));
+      set("s", pad(total % 60));
+    }
+    update();
+    timer = setInterval(update, 250);
+
+    var headerLogo = document.querySelector(".top .logo");
+    var sleighLogo = document.getElementById("sleigh-logo");
+    if (headerLogo && sleighLogo) sleighLogo.innerHTML = headerLogo.innerHTML;
+
+    function toggleFs() {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      } catch (e) {}
+    }
+    document.getElementById("fs").addEventListener("click", toggleFs);
+    document.addEventListener("keydown", function (e) { if (e.key === "f" || e.key === "F") toggleFs(); });
+    document.addEventListener("fullscreenchange", function () {
+      document.body.classList.toggle("fs", !!document.fullscreenElement);
+    });
+
+    function wake() {
+      document.body.classList.remove("idle");
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { document.body.classList.add("idle"); }, 3000);
+    }
+    document.addEventListener("mousemove", wake);
+    wake();
+  })();
+</script>
+</body>
+</html>
